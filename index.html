@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Senja di Stasiun Kertas | Game Cerita 2D</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#stage-main" class="skip-link">Lewati ke panggung cerita</a>
+
+  <!-- Header & Toolbar Navigasi Game -->
+  <header class="top-bar">
+    <div class="brand-mark">
+      <span class="lantern-dot" aria-hidden="true"></span>
+      <span class="brand-title">Senja di Stasiun Kertas</span>
+    </div>
+
+    <nav class="hud-nav" aria-label="Kontrol permainan">
+      <button type="button" id="btn-journal" class="hud-btn" aria-haspopup="dialog">
+        <span>Jurnal</span>
+        <span id="clue-badge" class="clue-count" aria-label="jumlah petunjuk">0/5</span>
+      </button>
+      <button type="button" id="btn-history" class="hud-btn" aria-haspopup="dialog">Riwayat</button>
+      <button type="button" id="btn-save-load" class="hud-btn" aria-haspopup="dialog">Simpan / Muat</button>
+      <button type="button" id="btn-motion-toggle" class="hud-btn" aria-pressed="false">Jeda Gerak</button>
+      <button type="button" id="btn-audio-toggle" class="hud-btn" aria-pressed="false">Suara: Mati</button>
+      <button type="button" id="btn-settings" class="hud-btn" aria-haspopup="dialog">Setelan</button>
+    </nav>
+  </header>
+
+  <main id="stage-main" class="game-shell" tabindex="-1">
+    <!-- Layar Judul -->
+    <section id="title-screen" class="title-screen" aria-labelledby="game-heading">
+      <div class="title-layout">
+        <div class="title-art-card">
+          <canvas id="title-canvas" width="640" height="400" aria-label="Ilustrasi peron Stasiun Kertas pada waktu senja"></canvas>
+          <p class="scene-caption">Peron 1, Stasiun Kertas. Pukul 17:42.</p>
+        </div>
+
+        <div class="title-copy">
+          <p class="chapter-kicker">Novel Visual Interaktif 2D</p>
+          <h1 id="game-heading">Senja di Stasiun Kertas</h1>
+          <p class="title-synopsis">
+            Kamu adalah Raka, kurir arsip yang turun di sebuah stasiun kecil saat langit mulai jingga.
+            Sebuah kotak kayu terkunci menunggu pemiliknya, sementara jam peron berhenti tepat di pukul 17:42.
+          </p>
+
+          <div class="title-actions">
+            <button type="button" id="btn-new-game" class="primary-btn">Masuk ke Stasiun</button>
+            <button type="button" id="btn-continue-game" class="secondary-btn" disabled>Lanjutkan Catatan</button>
+            <button type="button" id="btn-open-endings" class="ghost-btn" aria-haspopup="dialog">Arsip Akhir Cerita</button>
+          </div>
+
+          <p class="control-hint">
+            Kontrol: Klik atau tekan <kbd>Enter</kbd>/<kbd>Spasi</kbd> untuk lanjut, angka <kbd>1</kbd><kbd>3</kbd> untuk memilih, <kbd>J</kbd> untuk jurnal.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panggung Visual Novel Utama -->
+    <section id="play-screen" class="play-screen" hidden aria-label="Panggung cerita">
+      <div class="stage-viewport">
+        <canvas id="scene-canvas" width="1280" height="720" aria-label="Adegan visual cerita"></canvas>
+
+        <!-- Lapisan Hotspot Interaktif (opsional muncul pada adegan investigasi benda) -->
+        <div id="hotspot-layer" class="hotspot-layer" hidden aria-label="Titik pemeriksaan adegan"></div>
+
+        <!-- Penanda Lokasi & Bab -->
+        <div class="scene-banner" aria-live="polite">
+          <span id="chapter-label" class="chapter-pill">Bab 1</span>
+          <span id="location-label" class="location-text">Peron Senja</span>
+        </div>
+
+        <!-- Notifikasi Petunjuk Baru -->
+        <div id="clue-toast" class="clue-toast" role="status" aria-live="polite" hidden>
+          <span class="toast-kicker">Petunjuk Tercatat</span>
+          <strong id="clue-toast-title"></strong>
+        </div>
+      </div>
+
+      <!-- Kotak Dialog & Pilihan -->
+      <section class="dialogue-dock" aria-label="Kotak dialog cerita">
+        <div id="choices-container" class="choices-stack" hidden aria-label="Pilihan tindakan atau jawaban"></div>
+
+        <div class="dialogue-card">
+          <div class="dialogue-header">
+            <div class="speaker-tag" id="speaker-tag">
+              <span id="speaker-name">Narator</span>
+            </div>
+
+            <div class="dialogue-controls">
+              <button type="button" id="btn-auto" class="mini-btn" aria-pressed="false">Otomatis</button>
+              <button type="button" id="btn-skip-text" class="mini-btn">Selesaikan Teks</button>
+              <button type="button" id="btn-return-title" class="mini-btn">Menu Utama</button>
+            </div>
+          </div>
+
+          <div
+            id="dialogue-text"
+            class="dialogue-body"
+            role="button"
+            tabindex="0"
+            aria-label="Teks cerita. Tekan Enter atau Spasi untuk melanjutkan."
+          ></div>
+
+          <div class="dialogue-footer">
+            <span id="progress-hint" class="progress-hint">Tekan Spasi, Enter, atau klik kotak teks untuk lanjut</span>
+            <span id="advance-indicator" class="advance-indicator" aria-hidden="true">Lanjut</span>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- Layar Akhir Cerita -->
+    <section id="ending-screen" class="ending-screen" hidden aria-labelledby="ending-title">
+      <div class="ending-panel">
+        <p id="ending-kicker" class="chapter-kicker">Akhir Cerita</p>
+        <h2 id="ending-title">Judul Akhir</h2>
+        <p id="ending-summary" class="ending-summary"></p>
+
+        <div class="ending-stats" aria-label="Ringkasan perjalanan">
+          <div class="summary-block">
+            <span class="summary-label">Petunjuk Ditemukan</span>
+            <strong id="ending-clues-count">0 dari 5</strong>
+          </div>
+          <div class="summary-block">
+            <span class="summary-label">Kode Akhir</span>
+            <strong id="ending-code">Akhir A</strong>
+          </div>
+        </div>
+
+        <div class="ending-actions">
+          <button type="button" id="btn-replay-story" class="primary-btn">Putar Ulang dari Awal</button>
+          <button type="button" id="btn-ending-to-title" class="secondary-btn">Kembali ke Beranda</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Live Region Terpusat untuk Screen Reader -->
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- MODAL: Jurnal Petunjuk & Karakter -->
+  <dialog id="dialog-journal" closedby="any" aria-labelledby="journal-heading">
+    <div class="modal-shell">
+      <header class="modal-header">
+        <h1 id="journal-heading">Jurnal Stasiun Kertas</h1>
+        <form method="dialog">
+          <button type="submit" class="close-btn" aria-label="Tutup jurnal" autofocus>Tutup</button>
+        </form>
+      </header>
+
+      <div class="modal-tabs" role="tablist" aria-label="Kategori jurnal">
+        <button type="button" role="tab" id="tab-clues" aria-selected="true" aria-controls="panel-clues" class="tab-btn">Petunjuk</button>
+        <button type="button" role="tab" id="tab-characters" aria-selected="false" aria-controls="panel-characters" class="tab-btn">Penghuni Stasiun</button>
+      </div>
+
+      <div id="panel-clues" role="tabpanel" aria-labelledby="tab-clues" class="modal-body">
+        <div id="clues-empty" class="empty-state">
+          <p>Belum ada petunjuk yang tercatat di buku saku.</p>
+          <p class="empty-sub">Ajak bicara penghuni peron dan periksa benda-benda di sekitar stasiun untuk mengumpulkan petunjuk.</p>
+        </div>
+        <ul id="clues-list" class="journal-list" hidden></ul>
+      </div>
+
+      <div id="panel-characters" role="tabpanel" aria-labelledby="tab-characters" class="modal-body" hidden>
+        <div id="characters-empty" class="empty-state">
+          <p>Belum ada tokoh yang kamu temui.</p>
+        </div>
+        <ul id="characters-list" class="journal-list" hidden></ul>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Riwayat Dialog -->
+  <dialog id="dialog-history" closedby="any" aria-labelledby="history-heading">
+    <div class="modal-shell">
+      <header class="modal-header">
+        <h1 id="history-heading">Riwayat Percakapan</h1>
+        <form method="dialog">
+          <button type="submit" class="close-btn" aria-label="Tutup riwayat" autofocus>Tutup</button>
+        </form>
+      </header>
+      <div class="modal-body">
+        <div id="history-empty" class="empty-state">
+          <p>Belum ada percakapan yang tercatat pada sesi ini.</p>
+        </div>
+        <ol id="history-list" class="history-list" hidden></ol>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Simpan & Muat -->
+  <dialog id="dialog-save-load" closedby="any" aria-labelledby="save-heading">
+    <div class="modal-shell">
+      <header class="modal-header">
+        <h1 id="save-heading">Simpan dan Muat Catatan</h1>
+        <form method="dialog">
+          <button type="submit" class="close-btn" aria-label="Tutup menu simpan dan muat" autofocus>Tutup</button>
+        </form>
+      </header>
+      <div class="modal-body">
+        <p id="storage-error-banner" class="error-state" role="alert" hidden>
+          Penyimpanan lokal browser tidak tersedia atau penuh. Progres tetap berjalan selama tab tidak ditutup.
+        </p>
+        <p class="modal-intro">Pilih salah satu dari tiga buku catatan untuk menyimpan atau memuat posisi cerita.</p>
+        <ul id="save-slots-list" class="slots-list"></ul>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Setelan -->
+  <dialog id="dialog-settings" closedby="any" aria-labelledby="settings-heading">
+    <div class="modal-shell modal-narrow">
+      <header class="modal-header">
+        <h1 id="settings-heading">Setelan Permainan</h1>
+        <form method="dialog">
+          <button type="submit" class="close-btn" aria-label="Tutup setelan" autofocus>Tutup</button>
+        </form>
+      </header>
+      <div class="modal-body settings-stack">
+        <div class="setting-row">
+          <label for="setting-text-speed">Kecepatan Teks</label>
+          <select id="setting-text-speed">
+            <option value="slow">Santai (40 md/huruf)</option>
+            <option value="normal" selected>Normal (22 md/huruf)</option>
+            <option value="fast">Cepat (10 md/huruf)</option>
+            <option value="instant">Langsung Tampil</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <label for="setting-volume">Volume Musik dan Efek</label>
+          <input id="setting-volume" type="range" min="0" max="100" value="55">
+        </div>
+
+        <div class="setting-row setting-check">
+          <input id="setting-reduce-motion" type="checkbox">
+          <label for="setting-reduce-motion">Kurangi animasi latar dan efek partikel</label>
+        </div>
+
+        <div class="setting-divider">
+          <button type="button" id="btn-reset-all-data" class="danger-btn">Hapus Semua Catatan Tersimpan</button>
+          <p id="reset-feedback" class="setting-note" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Arsip Akhir Cerita -->
+  <dialog id="dialog-endings" closedby="any" aria-labelledby="endings-archive-heading">
+    <div class="modal-shell">
+      <header class="modal-header">
+        <h1 id="endings-archive-heading">Arsip Akhir Cerita</h1>
+        <form method="dialog">
+          <button type="submit" class="close-btn" aria-label="Tutup arsip akhir cerita" autofocus>Tutup</button>
+        </form>
+      </header>
+      <div class="modal-body">
+        <div id="endings-empty" class="empty-state">
+          <p>Belum ada akhir cerita yang terbuka.</p>
+          <p class="empty-sub">Selesaikan satu perjalanan di Stasiun Kertas untuk membuka entri arsip pertamamu.</p>
+        </div>
+        <ul id="endings-archive-list" class="journal-list" hidden></ul>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
